@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ErrorAlert, useAction } from "@/components/form";
-import { api, ApiError, authApi } from "@/lib/api";
+import { api, ApiError, authApi, type PasskeyRow } from "@/lib/api";
+import { addPasskey, deviceName, passkeysSupported } from "@/lib/passkey";
 import { fmtDate, fmtDateTime, money, StatusBadge } from "@/lib/format";
 import { EventRow } from "@/components/event-row";
 import { TicketButton } from "@/components/ticket-button";
@@ -810,6 +811,7 @@ function SecurityCard({
   const { busy, error, run } = useAction();
   const [on, setOn] = useState(enabled);
   const [confirming, setConfirming] = useState(false);
+  const [keys, setKeys] = useState<number | null>(null);
 
   async function turnOff(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -821,7 +823,7 @@ function SecurityCard({
   }
 
   return (
-    <Fold id="security" title="Security" order={10} summary={`Two-step sign-in ${on ? "on" : "off"}`}>
+    <Fold id="security" title="Security" order={10} summary={`Two-step sign-in ${on ? "on" : "off"}${keys ? ` · ${keys} ${keys === 1 ? "passkey" : "passkeys"}` : ""}`}>
       <p>
         Two-step sign-in: <strong>{on ? "On" : "Off"}</strong>
       </p>
@@ -869,6 +871,7 @@ function SecurityCard({
           </div>
         </form>
       )}
+      <Passkeys onCount={setKeys} />
     </Fold>
   );
 }
@@ -977,5 +980,82 @@ function TeamChatCard() {
         Open team page{items.length > 1 ? "s" : ""}
       </Link>
     </section>
+  );
+}
+
+/** Optional passkeys: sign in with Face ID, a fingerprint or a security key instead of a password. */
+function Passkeys({ onCount }: { onCount: (n: number) => void }) {
+  const [items, setItems] = useState<PasskeyRow[] | null>(null);
+  const [note, setNote] = useState<string | null>(null);
+  const { busy, error, setError, run } = useAction();
+  const supported = passkeysSupported();
+  const load = () =>
+    authApi
+      .passkeys()
+      .then((r) => {
+        setItems(r);
+        onCount(r.length);
+      })
+      .catch(() => setItems([]));
+  useEffect(() => {
+    void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function add() {
+    setNote(null);
+    const name = window.prompt("Name this passkey so you can tell them apart:", deviceName());
+    if (name === null) return;
+    await run(async () => {
+      if (await addPasskey(name.trim() || deviceName())) {
+        setNote("Passkey added. Next time, tap Sign in with a passkey.");
+        await load();
+      }
+    });
+  }
+
+  async function remove(p: PasskeyRow) {
+    if (!window.confirm(`Remove "${p.name ?? "this passkey"}"? You can still sign in with your email and password.`)) return;
+    setError(null);
+    await run(async () => {
+      await authApi.removePasskey(p.id);
+      await load();
+    });
+  }
+
+  return (
+    <div className="passkeys" style={{ marginTop: 20, borderTop: "1px solid var(--line)", paddingTop: 16 }}>
+      <p style={{ margin: 0 }}>
+        <strong>Passkeys</strong> <span className="muted">· optional</span>
+      </p>
+      <p className="muted" style={{ marginTop: 4 }}>
+        Sign in with Face ID, your fingerprint or your phone instead of typing a password. Your email and password keep working.
+      </p>
+      <ErrorAlert error={error} />
+      {items && items.length > 0 && (
+        <ul className="passkey-list">
+          {items.map((p) => (
+            <li key={p.id}>
+              <span>
+                <strong>{p.name || "Passkey"}</strong>
+                <br />
+                <span className="muted">Added {p.createdAt ? fmtDate(p.createdAt) : ""}{p.backedUp ? " · synced" : ""}</span>
+              </span>
+              <button type="button" className="link-btn" disabled={busy} onClick={() => void remove(p)}>
+                Remove
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {supported ? (
+        <button type="button" className="btn ghost" disabled={busy} onClick={() => void add()}>
+          {items?.length ? "Add another passkey" : "Add a passkey"}
+        </button>
+      ) : (
+        <p className="muted">This browser doesn't support passkeys.</p>
+      )}
+      {note && <p className="muted">{note}</p>}
+    </div>
   );
 }

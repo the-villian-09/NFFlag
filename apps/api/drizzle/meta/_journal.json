@@ -162,6 +162,13 @@
       "when": 1795746322342,
       "tag": "0022_notification_prefs",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1795988985355,
+      "tag": "0023_passkeys",
+      "breakpoints": true
     }
   ]
 }

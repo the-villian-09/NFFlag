@@ -89,7 +89,22 @@ export const authApi = {
   enableTotp: (password: string) =>
     request<{ totpURI: string; backupCodes: string[] }>("POST", "/api/auth/two-factor/enable", { password }),
   disableTwoStep: (password: string) => request<unknown>("POST", "/api/auth/two-factor/disable", { password }),
+  // Passkeys (see lib/passkey.ts for the browser side).
+  passkeySignInOptions: () => request<Record<string, unknown>>("GET", "/api/auth/passkey/generate-authenticate-options"),
+  passkeySignIn: (response: unknown) => request<unknown>("POST", "/api/auth/passkey/verify-authentication", { response }),
+  passkeyAddOptions: () => request<Record<string, unknown>>("GET", "/api/auth/passkey/generate-register-options"),
+  passkeyAdd: (response: unknown, name: string) => request<unknown>("POST", "/api/auth/passkey/verify-registration", { response, name }),
+  passkeys: () => request<PasskeyRow[]>("GET", "/api/auth/passkey/list-user-passkeys"),
+  removePasskey: (id: string) => request<unknown>("POST", "/api/auth/passkey/delete-passkey", { id }),
 };
+
+export interface PasskeyRow {
+  id: string;
+  name: string | null;
+  createdAt: string | null;
+  deviceType: string;
+  backedUp: boolean;
+}
 
 export interface Me {
   user: { id: string; name: string; email: string; locale: string };

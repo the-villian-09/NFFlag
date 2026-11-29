@@ -2,15 +2,33 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ErrorAlert, useAction } from "@/components/form";
 import { ApiError, authApi } from "@/lib/api";
 import { PasswordInput } from "@/components/password-input";
+import { passkeysSupported, signInWithPasskey } from "@/lib/passkey";
 
 export default function SignInPage() {
   const router = useRouter();
   const { busy, error, run } = useAction();
   const [resentTo, setResentTo] = useState<string | null>(null);
+  const [canPasskey, setCanPasskey] = useState(false);
+
+  // Saved passkeys show up in the email box's suggestions on browsers that support it.
+  useEffect(() => {
+    if (!passkeysSupported()) return;
+    setCanPasskey(true);
+    signInWithPasskey({ autofill: true })
+      .then((ok) => ok && router.push("/dashboard"))
+      .catch(() => {});
+  }, [router]);
+
+  async function passkey() {
+    setResentTo(null);
+    await run(async () => {
+      if (await signInWithPasskey()) router.push("/dashboard");
+    });
+  }
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -44,7 +62,7 @@ export default function SignInPage() {
           )}
           <label>
             Email
-            <input type="email" name="email" autoComplete="email" required />
+            <input type="email" name="email" autoComplete="username webauthn" required />
           </label>
           <label>
             Password
@@ -54,6 +72,22 @@ export default function SignInPage() {
             {busy ? "Signing in…" : "Sign in"}
           </button>
         </form>
+        {canPasskey && (
+          <>
+            <div className="or-line" aria-hidden="true">
+              <span>or</span>
+            </div>
+            <button type="button" className="btn ghost passkey-btn" disabled={busy} onClick={() => void passkey()}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <circle cx="9" cy="8" r="4" />
+                <path d="M2 21c0-3.9 3.1-7 7-7 1.3 0 2.5.3 3.5.9" />
+                <circle cx="17.5" cy="14.5" r="2.5" />
+                <path d="M17.5 17v4.5M17.5 19.5h2" />
+              </svg>
+              Sign in with a passkey
+            </button>
+          </>
+        )}
         <p className="muted" style={{ marginTop: 16 }}>
           <Link href="/forgot-password">Forgot password?</Link> · <Link href="/sign-up">Create an account</Link>
         </p>

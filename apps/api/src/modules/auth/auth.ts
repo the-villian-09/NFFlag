@@ -1,6 +1,6 @@
 /**
- * Authentication: email + password with email confirmation, password reset, sessions, and optional
- * two-step sign-in (emailed code or authenticator app, user's choice).
+ * Authentication: email + password with email confirmation, password reset, sessions, optional
+ * two-step sign-in (emailed code or authenticator app, user's choice) and optional passkeys.
  * A role can be set to require an authenticator app (roles.requires_totp,
  * off by default) without a code change.
  *
@@ -18,9 +18,10 @@
  */
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { APIError } from "better-auth/api";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { captcha } from "better-auth/plugins/captcha";
 import { twoFactor } from "better-auth/plugins/two-factor";
+import { passkey } from "@better-auth/passkey";
 import { eq } from "drizzle-orm";
 import { env } from "../../config.js";
 import { db } from "../../db/client.js";
@@ -34,6 +35,13 @@ import { loadAccess } from "../platform/access.js";
 import { publish } from "../platform/outbox.js";
 
 const ONE_DAY = 60 * 60 * 24;
+
+/** WebAuthn authenticator data: 32-byte RP ID hash, then a flags byte; bit 2 (0x04) = user verified. */
+export function userVerified(authenticatorData: string | undefined) {
+  if (typeof authenticatorData !== "string") return false;
+  const bytes = Buffer.from(authenticatorData, "base64url");
+  return bytes.length >= 37 && (bytes[32]! & 0x04) !== 0;
+}
 
 export const auth = betterAuth({
   appName: "NFFL",
@@ -50,6 +58,7 @@ export const auth = betterAuth({
       account: schema.account,
       verification: schema.verification,
       twoFactor: schema.twoFactor,
+      passkey: schema.passkey,
       rateLimit: schema.rateLimit,
     },
   }),
@@ -107,6 +116,7 @@ export const auth = betterAuth({
       "/two-factor/verify-otp": { window: 60, max: 5 },
       "/two-factor/verify-totp": { window: 60, max: 5 },
       "/two-factor/verify-backup-code": { window: 60, max: 5 },
+      "/passkey/verify-authentication": { window: 60, max: 10 },
     },
   },
 
@@ -130,6 +140,18 @@ export const auth = betterAuth({
           }),
         ]
       : []) as []),
+    // Optional passkeys (Face ID, fingerprint, Windows Hello, a phone or security key).
+    // Tied to this site's domain (nfflag.com, staging.nfflag.com or localhost), so a
+    // look-alike site can't use them. User verification (the face, fingerprint or device
+    // PIN) is required when adding one and checked at every sign-in (hooks.before below), so a
+    // passkey sign-in counts as two-step on its own and skips the code prompt; admins still
+    // need an authenticator app set up on their account.
+    passkey({
+      rpID: new URL(env.APP_BASE_URL).hostname,
+      rpName: "NFFL",
+      origin: env.APP_BASE_URL.replace(/\/$/, ""),
+      authenticatorSelection: { residentKey: "required", userVerification: "required" },
+    }),
     twoFactor({
       issuer: "NFFL",
       trustDeviceMaxAge: 30 * ONE_DAY,
@@ -152,6 +174,20 @@ export const auth = betterAuth({
       },
     }),
   ],
+
+  hooks: {
+    // Passkey sign-in counts as two-step, so the person must have proven it's them on the
+    // device (face, fingerprint or device PIN). The "user verified" flag sits inside the
+    // signed authenticator data, so it can't be switched on without breaking the signature
+    // that the passkey plugin checks next.
+    before: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== "/passkey/verify-authentication") return;
+      const data = (ctx.body as { response?: { response?: { authenticatorData?: string } } } | undefined)?.response?.response?.authenticatorData;
+      if (!userVerified(data)) {
+        throw new APIError("UNAUTHORIZED", { message: "Use your face, fingerprint or device PIN with your passkey, or sign in with your email and password." });
+      }
+    }),
+  },
 
   databaseHooks: {
     user: {
