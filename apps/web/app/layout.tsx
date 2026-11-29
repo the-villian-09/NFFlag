@@ -11,15 +11,22 @@ import "./globals.css";
 /** Where share images and links point: nfflag.com for the production branch, staging otherwise. */
 const SITE_URL =
   process.env.VERCEL_GIT_COMMIT_REF === "production" ? "https://nfflag.com" : process.env.VERCEL ? "https://staging.nfflag.com" : "http://localhost:3000";
+const SHARE_IMAGE = {
+  url: `${SITE_URL}/share-card.jpg`,
+  width: 1200,
+  height: 630,
+  alt: "North Florida Flag League: youth flag football for boys and girls in Jacksonville, FL",
+};
 const DESCRIPTION = "Youth flag football for boys and girls in North Florida. Football, fun, development, community.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: LEAGUE_NAME, template: `%s | NFFL` },
   description: DESCRIPTION,
-  // Link previews (texts, Facebook, X): the image is app/opengraph-image.jpg / twitter-image.jpg.
-  openGraph: { type: "website", siteName: LEAGUE_NAME, title: LEAGUE_NAME, description: DESCRIPTION, url: "/", locale: "en_US" },
-  twitter: { card: "summary_large_image", title: LEAGUE_NAME, description: DESCRIPTION },
+  // Link previews (texts, Facebook, X). A full address on purpose: Vercel builds the production
+  // branch as a "preview", and Next would otherwise point the image at its protected preview URL.
+  openGraph: { type: "website", siteName: LEAGUE_NAME, title: LEAGUE_NAME, description: DESCRIPTION, url: "/", locale: "en_US", images: [SHARE_IMAGE] },
+  twitter: { card: "summary_large_image", title: LEAGUE_NAME, description: DESCRIPTION, images: [SHARE_IMAGE] },
   // Favicon: app/icon.svg; home-screen icon: app/apple-icon.png (picked up automatically).
 };
 
