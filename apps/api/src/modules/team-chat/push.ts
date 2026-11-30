@@ -33,6 +33,8 @@ export interface PushMessage {
   url: string;
   /** Replaces an earlier notification with the same tag. */
   tag?: string;
+  /** false = replace the earlier one quietly, without buzzing again. */
+  renotify?: boolean;
 }
 
 /**

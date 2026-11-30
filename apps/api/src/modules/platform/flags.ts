@@ -43,6 +43,7 @@ export const FLAG = {
   games: "r4.games",
   announcements: "r4.announcements",
   teamChat: "r6.team_chat",
+  adminAlerts: "r6.admin_alerts",
 } as const;
 
 /**

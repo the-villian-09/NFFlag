@@ -169,6 +169,13 @@
       "when": 1795988985355,
       "tag": "0023_passkeys",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796002828880,
+      "tag": "0024_admin_alerts",
+      "breakpoints": true
     }
   ]
 }

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AdminSearch } from "@/components/admin-search";
+import { AdminAlerts } from "@/components/admin-alerts";
 import { useAttention } from "@/components/admin-shell";
 import { api } from "@/lib/api";
 import { attentionFigure, badgeFor, visibleGroups } from "@/lib/admin-nav";
@@ -103,6 +104,7 @@ export default function AdminPage() {
           </div>
         </section>
       ))}
+      <AdminAlerts />
     </main>
   );
 }

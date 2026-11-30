@@ -21,6 +21,7 @@ import { refreshConnection } from "../square/client.js";
 import { reconcileApplications } from "../staff/service.js";
 import { registerSubscribers } from "../subscribers.js";
 import { processOutbox } from "./outbox.js";
+import { checkAdminAlerts } from "../admin/alerts.js";
 
 /** Advisory lock id for "a worker pass is running" (any fixed number; only used here). */
 const PASS_LOCK = 4_711_202_611;
@@ -69,6 +70,9 @@ async function housekeeping() {
   await step("old email counts", async () => {
     const n = await cleanupEmailQuota();
     if (n) logger.info({ removed: n }, "old email counts removed");
+  });
+  await step("admin alerts", async () => {
+    await checkAdminAlerts();
   });
   await step("square token", async () => {
     const [conn] = await db

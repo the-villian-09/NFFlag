@@ -13,7 +13,8 @@ self.addEventListener("push", (e) => {
     self.registration.showNotification(d.title || "NFFL", {
       body: d.body || "",
       tag: d.tag || undefined,
-      renotify: !!d.tag,
+      renotify: d.renotify === undefined ? !!d.tag : !!(d.renotify && d.tag),
+      silent: d.renotify === false,
       icon: "/icons/icon-192.png",
       badge: "/icons/badge-72.png",
       data: { url: d.url || "/team" },

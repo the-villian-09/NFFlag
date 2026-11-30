@@ -1126,3 +1126,11 @@ label.inline { display: inline-flex; align-items: center; gap: 8px; font-weight:
 .passkey-btn { width: 100%; display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
 .passkey-list { list-style: none; margin: 8px 0 12px; padding: 0; display: grid; gap: 8px; }
 .passkey-list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; background: var(--navy); }
+
+/* Admin portal: phone alerts */
+.alert-types { border: 0; margin: 16px 0 0; padding: 12px 0 0; border-top: 1px solid var(--line); display: grid; gap: 4px; }
+.alert-types legend { font-weight: 700; padding: 0; margin-bottom: 6px; }
+.alert-type { display: flex; gap: 12px; align-items: flex-start; padding: 8px 0; cursor: pointer; }
+.alert-type input { width: 22px; height: 22px; margin-top: 2px; flex: none; accent-color: var(--lime); }
+.alert-type > span { display: grid; gap: 2px; }
+.alert-type .muted { font-size: 15px; }

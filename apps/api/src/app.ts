@@ -33,6 +33,7 @@ import { httpLogSerializers } from "./lib/http-log.js";
 import { websiteOnly } from "./http/website-only.js";
 import { tickRouter } from "./modules/platform/tick.js";
 import { adminTeamChatRouter, teamChatRouter } from "./modules/team-chat/routes.js";
+import { adminAlertsRouter } from "./modules/admin/alerts.js";
 
 export function createApp() {
   const app = express();
@@ -92,6 +93,7 @@ export function createApp() {
   app.use("/api/v1/admin/content", adminContentRouter);
   app.use("/api/v1/admin/forms", adminFormsRouter);
   app.use("/api/v1/admin/team-chat", adminTeamChatRouter);
+  app.use("/api/v1/admin/alerts", adminAlertsRouter);
   app.use("/api/v1/admin/league", adminLeagueRouter);
   app.use("/api/v1/admin/payments", adminPaymentsRouter);
   app.use("/api/v1/admin", adminRouter);
