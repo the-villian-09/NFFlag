@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ErrorAlert, useAction } from "@/components/form";
-import { Markdown } from "@/components/markdown";
+import { Markdown, TEXT_COLORS } from "@/components/markdown";
 import { api, ApiError } from "@/lib/api";
 import { useMe } from "@/lib/use-me";
 
@@ -42,6 +42,22 @@ export default function EditContentPage() {
   const [page, setPage] = useState<Page | null>(null);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
+  /** Wraps the selected text in {color}…{/color} (site colors only). */
+  function wrapColor(color: string) {
+    const el = bodyRef.current;
+    if (!el) return;
+    const { selectionStart: a, selectionEnd: b } = el;
+    const picked = body.slice(a, b) || "your text";
+    const next = `${body.slice(0, a)}{${color}}${picked}{/${color}}${body.slice(b)}`;
+    setBody(next);
+    touch();
+    requestAnimationFrame(() => {
+      el.focus();
+      const start = a + color.length + 2;
+      el.setSelectionRange(start, start + picked.length);
+    });
+  }
   const [address, setAddress] = useState("");
   const [addressTouched, setAddressTouched] = useState(false);
   const [nav, setNav] = useState<Nav>("footer");
@@ -237,6 +253,7 @@ export default function EditContentPage() {
             <label className="editor-source">
               Content
               <textarea
+                ref={bodyRef}
                 value={body}
                 onChange={(e) => {
                   setBody(e.target.value);
@@ -244,7 +261,15 @@ export default function EditContentPage() {
                 }}
                 spellCheck
               />
-              <span className="muted editor-help">## Heading · **bold** · - bullet list · [link text](/faq) · | table | columns |</span>
+              <span className="muted editor-help">## Heading · **bold** · - bullet list · [link text](/faq) · | table | columns | · {"{yellow}colored text{/yellow}"}</span>
+              <span className="color-tools">
+                <span className="muted">Color selected text:</span>
+                {TEXT_COLORS.map((c) => (
+                  <button key={c.name} type="button" className={`tc-swatch ${c.name}`} onClick={() => wrapColor(c.name)}>
+                    {c.label}
+                  </button>
+                ))}
+              </span>
             </label>
             <div className="editor-preview" aria-label="Preview">
               <span className="editor-preview-label">Preview · {path}</span>

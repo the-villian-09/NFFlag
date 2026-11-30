@@ -1134,3 +1134,17 @@ label.inline { display: inline-flex; align-items: center; gap: 8px; font-weight:
 .alert-type input { width: 22px; height: 22px; margin-top: 2px; flex: none; accent-color: var(--lime); }
 .alert-type > span { display: grid; gap: 2px; }
 .alert-type .muted { font-size: 15px; }
+
+/* Page text colors editors can pick (site palette only): {yellow}…{/yellow} */
+.prose .tc-color.green { color: var(--lime); }
+.prose .tc-color.yellow { color: var(--gold); }
+.prose .tc-color.blue { color: var(--blue-bright); }
+.prose .tc-color.pink { color: var(--pink-bright); }
+.prose .tc-color strong, .prose .tc-color em { color: inherit; }
+.color-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; font-size: 14px; }
+.color-tools button { min-height: 32px; padding: 4px 10px; background: var(--navy); border: 2px solid var(--line); font: inherit; font-weight: 700; cursor: pointer; }
+.color-tools button:hover { border-color: currentColor; }
+.color-tools .tc-swatch.green { color: var(--lime); }
+.color-tools .tc-swatch.yellow { color: var(--gold); }
+.color-tools .tc-swatch.blue { color: var(--blue-bright); }
+.color-tools .tc-swatch.pink { color: var(--pink-bright); }

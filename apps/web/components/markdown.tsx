@@ -14,6 +14,22 @@ import { isSiteImage, isSitePath } from "@/lib/links";
  */
 export const fixHeadings = (s: string) => s.replace(/^([ \t]{0,3}#{2,6})(?=[^#\s])/gm, "$1 ");
 
+/** Text colors editors may use: only the site's own. {yellow}No refunds after Jan 3{/yellow} */
+export const TEXT_COLORS = [
+  { name: "green", label: "Green" },
+  { name: "yellow", label: "Yellow" },
+  { name: "blue", label: "Blue" },
+  { name: "pink", label: "Pink" },
+] as const;
+const COLOR_HREF = "#nffl-color-";
+
+/**
+ * {yellow}…{/yellow} → a link to "#nffl-color-yellow", which the renderer below turns
+ * into colored text (so no raw HTML is ever allowed). Stays inside one paragraph.
+ */
+export const colorize = (s: string) =>
+  s.replace(/\{(green|yellow|blue|pink)\}((?:(?!\n\s*\n)[\s\S])*?)\{\/\1\}/g, (_m, c: string, text: string) => `[${text.replace(/[[\]]/g, "\\$&")}](${COLOR_HREF}${c})`);
+
 /** legal: waivers and forms (regular-weight text, headings sized for the box). */
 export function Markdown({ source, legal = false }: { source: string; legal?: boolean }) {
   return (
@@ -22,6 +38,10 @@ export function Markdown({ source, legal = false }: { source: string; legal?: bo
         remarkPlugins={[remarkGfm]}
         components={{
           a({ href = "", children }) {
+            if (href.startsWith(COLOR_HREF)) {
+              // Waivers and forms stay plain (they're shown on light backgrounds too).
+              return legal ? <>{children}</> : <span className={`tc-color ${href.slice(COLOR_HREF.length)}`}>{children}</span>;
+            }
             if (isSitePath(href)) return <Link href={href}>{children}</Link>;
             const safe = /^(https?:|mailto:|tel:)/i.test(href) ? href : undefined;
             return (
@@ -46,7 +66,7 @@ export function Markdown({ source, legal = false }: { source: string; legal?: bo
           },
         }}
       >
-        {fixHeadings(source)}
+        {colorize(fixHeadings(source))}
       </ReactMarkdown>
     </div>
   );
