@@ -15,7 +15,24 @@ function visitorIp(req: NextRequest) {
   return req.headers.get("x-real-ip") ?? req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "";
 }
 
+/**
+ * Off-season holding page (2027 season canceled). While true, every page shows
+ * public/holding.html and /api/* answers 503 without calling Cloud Run, so the
+ * API and database can be shut down. To reopen the site, set this to false.
+ */
+const HOLDING_PAGE = true;
+
 export function proxy(req: NextRequest) {
+  if (HOLDING_PAGE) {
+    if (req.nextUrl.pathname.startsWith("/api/")) {
+      return NextResponse.json(
+        { error: { code: "SITE_PAUSED", message: "The NFFL site is closed until the 2028 season." } },
+        { status: 503, headers: { "cache-control": "no-store" } },
+      );
+    }
+    return NextResponse.rewrite(new URL("/holding.html", req.url));
+  }
+  if (!req.nextUrl.pathname.startsWith("/api/")) return NextResponse.next();
   const headers = new Headers(req.headers);
   headers.delete("x-nffl-proxy");
   headers.delete("x-nffl-client-ip");
@@ -27,4 +44,7 @@ export function proxy(req: NextRequest) {
   return NextResponse.rewrite(target, { request: { headers } });
 }
 
-export const config = { matcher: "/api/:path*" };
+// Everything except the files the holding page itself uses (and Next's own assets).
+export const config = {
+  matcher: ["/api/:path*", "/((?!_next/|images/|holding\\.html|share-card\\.jpg|icon\\.svg|apple-icon\\.png|favicon\\.ico|sw\\.js).*)"],
+};
